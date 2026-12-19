@@ -19,7 +19,12 @@ const eyeIcon=lineIcon('<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12
 const commentIcon=lineIcon('<path d="M4 5h16v11H9l-5 4z"/>');
 async function api(action,data){
  const res=await fetch('/api/'+action,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{});
- const result=await res.json();if(!res.ok)throw Error(result.error);return result;
+ if(!res.headers.get('content-type')?.includes('application/json')){
+  throw Error('Preview chưa kết nối với API. Hãy mở cổng 8787 trong mục Ports của StackBlitz sau khi chạy npm start.');
+ }
+ const result=await res.json();
+ if(!res.ok)throw Error(result.error);
+ return result;
 }
 async function refresh(){state=await api('state');render()}
 function notice(message){const box=$('#notice');box.textContent=message;box.style.display='block';clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>box.style.display='none',4200)}
@@ -192,6 +197,7 @@ document.addEventListener('click',async event=>{
 });
 readRoute();
 refresh().catch(err=>notice(err.message));
+
 
 
 
