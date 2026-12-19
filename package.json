@@ -1,0 +1,12 @@
+{
+  "name": "boomdigital",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node restore-assets.cjs && node server.cjs"
+  },
+  "stackblitz": {
+    "installDependencies": false,
+    "startCommand": "npm start"
+  }
+}
