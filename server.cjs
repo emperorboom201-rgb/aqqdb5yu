@@ -1,5 +1,5 @@
 const http=require('node:http'), fs=require('node:fs'), path=require('node:path');
-const {randomUUID,randomBytes,randomInt,scryptSync,timingSafeEqual}=require('node:crypto');
+const {randomUUID,randomBytes,randomInt,pbkdf2Sync,scryptSync,timingSafeEqual}=require('node:crypto');
 const {cats,seeds,demoPosts}=require('./data.js');
 const {isIP}=require('node:net');
 const production=process.env.NODE_ENV==='production';
@@ -167,7 +167,7 @@ try{
   await checkCaptcha(data);
   if(Object.hasOwn(db.users,key)||findEmail(email))fail('Không thể đăng ký bằng tên hoặc Gmail này.');
   const ticket=randomUUID(),code=String(randomInt(100000,1000000)),salt=randomBytes(16).toString('hex');
-  const account={name,email,emailKey:gmailKey(email),birth,acceptedAt:Date.now(),salt,hash:scryptSync(password,salt,64).toString('hex'),until:0,history:[],following:[]};
+  const account={name,email,emailKey:gmailKey(email),birth,acceptedAt:Date.now(),salt,passwordScheme:'pbkdf2-sha256',hash:pbkdf2Sync(password,salt,600000,32,'sha256').toString('hex'),until:0,history:[],following:[]};
   await sendSignupCode(email,code);
   signups.set(ticket,{key,account,code,attempts:0,expires:Date.now()+600000});
   return send(res,200,{ticket,localMail});
@@ -192,8 +192,10 @@ try{
   const accountLimit='login-account:'+(key||login);
   limitAuth(accountLimit,10);
   if(typeof password!=='string'||password.length<8||password.length>100)fail('Tên đăng nhập hoặc mật khẩu chưa đúng.',401);
-  const hashed=scryptSync(password,existing?.salt||'unused-login-salt',64);
-  const match=timingSafeEqual(hashed,existing?Buffer.from(existing.hash,'hex'):Buffer.alloc(64));
+  const hashed=existing&&existing.passwordScheme!=='pbkdf2-sha256'
+   ?scryptSync(password,existing.salt,64)
+   :pbkdf2Sync(password,existing?.salt||'unused-login-salt',600000,32,'sha256');
+  const match=timingSafeEqual(hashed,existing?Buffer.from(existing.hash,'hex'):Buffer.alloc(hashed.length));
   if(!existing||existing.blocked||!match)fail('Tên đăng nhập hoặc mật khẩu chưa đúng.',401);
   authLimits.delete(accountLimit);
   sessions.delete(token);const session=randomUUID();sessions.set(session,key);
@@ -312,6 +314,7 @@ try{
  save();return send(res,200,{ok:true,id:post?.id});
 }catch(err){if(!err.status)console.error(err.message);send(res,err.status||500,{error:err.status?err.message:'Không thể xử lý yêu cầu.'})}
 }).listen(Number(process.env.BOOM_PORT||8787),'127.0.0.1',()=>console.log('BOOMDIGITAL • http://127.0.0.1:'+(process.env.BOOM_PORT||8787)));
+
 
 
 
