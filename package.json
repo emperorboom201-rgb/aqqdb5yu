@@ -3,9 +3,14 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "start": "node server.cjs"
+    "start": "node server.cjs",
+    "build": "node build.cjs",
+    "test": "node --test test.cjs"
   },
   "engines": {
     "node": ">=24 <25"
+  },
+  "dependencies": {
+    "appwrite": "^19.0.0"
   }
 }
